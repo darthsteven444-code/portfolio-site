@@ -375,7 +375,15 @@ a:focus-visible,summary:focus-visible{outline:2px solid var(--oxide);outline-off
   <div class="ledger">
     <div class="ledger-top"><span>Selected incidents · 2026</span><span>Symptom · Root cause · Correction</span></div>
     <article class="entry">
-      <div class="entry-meta"><div class="entry-no">01</div>23 NOV 2026<br>memory<br><span style="color:#4ED18C">resolved, stick pulled</span></div>
+      <div class="entry-meta"><div class="entry-no">01</div>11 DEC 2026<br>security<br><span style="color:#4ED18C">resolved</span></div>
+      <div><div class="entry-t">The firewall was fine. The cluster said no.</div>
+        <div class="row"><span class="rk a">Symptom</span><p>A new target box in my DMZ couldn't enroll with my SIEM. The enrollment port came back Connection refused, which reads like a firewall block. So I wrote the firewall rule, double checked it, and got the exact same error.</p></div>
+        <div class="row"><span class="rk b">Root cause</span><p>Not the firewall. My SIEM runs inside Kubernetes, and months ago I put a NetworkPolicy in front of it that only accepts agent traffic from a short list of networks. The DMZ was never on that list. The firewall let the traffic through and the cluster refused it one layer later.</p></div>
+        <div class="row"><span class="rk c">Correction</span><p>Added that one host to the policy, not the whole DMZ, and the agent came up Active on the first try. Two layers of filtering means you check both before you blame either one.</p></div>
+      </div>
+    </article>
+    <article class="entry">
+      <div class="entry-meta"><div class="entry-no">02</div>23 NOV 2026<br>memory<br><span style="color:#4ED18C">resolved, stick pulled</span></div>
       <div><div class="entry-t">Two sets of RAM, one bad stick</div>
         <div class="row"><span class="rk a">Symptom</span><p>Backups on my second hypervisor started failing integrity checks and memtester came back with hundreds of failures. I put in a full set of new RAM and the new set failed too, which pointed everywhere except at a stick: the board, the memory controller, the BIOS.</p></div>
         <div class="row"><span class="rk b">Root cause</span><p>One stick. memtester only tells you that something failed, so I wrote a tester that logs the physical address, CPU core and bit of every error and has a second core read each bad word back. 23,100 errors in 45 minutes, every one inside the same 32&nbsp;KB block, the same wrong value every pass, every core agreeing. The words came back fully scrambled because the CPU encrypts memory, which hid the bit pattern but not the address. Reading the memory controller registers turned that address into a channel and a slot.</p></div>
@@ -383,7 +391,39 @@ a:focus-visible,summary:focus-visible{outline:2px solid var(--oxide);outline-off
       </div>
     </article>
     <article class="entry">
-      <div class="entry-meta"><div class="entry-no">02</div>29 SEP 2026<br>hypervisor<br><span style="color:#4ED18C">resolved, no reboot</span></div>
+      <div class="entry-meta"><div class="entry-no">03</div>07 NOV 2026<br>network<br><span style="color:#4ED18C">resolved</span></div>
+      <div><div class="entry-t">My own firewall was blocking my own script</div>
+        <div class="row"><span class="rk a">Symptom</span><p>The script that keeps retrying for free cloud capacity stopped getting its normal &ldquo;out of host capacity&rdquo; answer and started timing out instead.</p></div>
+        <div class="row"><span class="rk b">Root cause</span><p>Me. The week before, I added a rule that blocks encrypted DNS servers so nothing on my network can sneak around my DNS. The IP list behind that rule included the cloud provider's API range. My own security control was doing exactly what I told it to.</p></div>
+        <div class="row"><span class="rk c">Correction</span><p>Added a narrow pass rule above the block, scoped to the one box that runs the script and only that range on port 443. The block stays in place for everything else.</p></div>
+      </div>
+    </article>
+    <article class="entry">
+      <div class="entry-meta"><div class="entry-no">04</div>06 NOV 2026<br>security<br><span style="color:#4ED18C">resolved</span></div>
+      <div><div class="entry-t">The ports my firewall said were closed weren't</div>
+        <div class="row"><span class="rk a">Symptom</span><p>Containers on my main Linux box answered from the LAN even though the host firewall only allowed a handful of ports. Dashboards and a search engine that were supposed to be reachable only over my tailnet.</p></div>
+        <div class="row"><span class="rk b">Root cause</span><p>Docker writes its own iptables rules for published ports, and those get checked before UFW ever sees the packet. The firewall wasn't wrong. It just never got asked.</p></div>
+        <div class="row"><span class="rk c">Correction</span><p>Added a lockdown block to Docker's own filter chain that only lets in tailnet, container and reply traffic. Tested it from both sides: the LAN gets nothing, the tailnet still works.</p></div>
+      </div>
+    </article>
+    <article class="entry">
+      <div class="entry-meta"><div class="entry-no">05</div>29 OCT 2026<br>network<br><span style="color:#4ED18C">resolved</span></div>
+      <div><div class="entry-t"><a href="/projects/outage-nic-hang/" style="color:inherit;text-decoration:underline;text-underline-offset:3px">The night my whole lab went dark</a></div>
+        <div class="row"><span class="rk a">Symptom</span><p>I was at another house working on the lab over Tailscale when everything on my home network stopped answering at once. Then devices started showing up on a subnet I don't use anywhere, and my first thought was that I'd been hacked.</p></div>
+        <div class="row"><span class="rk b">Root cause</span><p>One onboard Intel network card on the hypervisor hung while its link light stayed on. That port carries the whole LAN, so the firewall VM lost its gateway, DHCP and DNS all at once, and my WiFi access point stepped in with its own addresses because its DHCP fallback was set to Auto. I went through three wrong suspects first, and power cycling the core switch erased the one piece of evidence that would have cleared it.</p></div>
+        <div class="row"><span class="rk c">Correction</span><p>Turned off the offload features that trigger the hang and made it survive a reboot, then set the access point's DHCP to Off. Reading the config back before rebooting caught a typo that would have quietly undone the whole fix.</p></div>
+      </div>
+    </article>
+    <article class="entry">
+      <div class="entry-meta"><div class="entry-no">06</div>28 OCT 2026<br>monitoring<br><span style="color:#4ED18C">resolved, prevented</span></div>
+      <div><div class="entry-t">SiteDown fired and my site was fine</div>
+        <div class="row"><span class="rk a">Symptom</span><p>My site down alert fired for about 18 minutes. The cluster, the tunnel and the pods were all healthy the whole time.</p></div>
+        <div class="row"><span class="rk b">Root cause</span><p>The internet connection upstream blipped. My monitoring could only ask one question, can I reach my site, so it had no way to tell my site breaking apart from my ISP breaking.</p></div>
+        <div class="row"><span class="rk c">Correction</span><p>Turned on gateway monitoring on the firewall, added probes to outside DNS and known public hosts, and added an inhibit rule that mutes the site alerts while the internet itself is down. Now an alert tells me which layer actually broke.</p></div>
+      </div>
+    </article>
+    <article class="entry">
+      <div class="entry-meta"><div class="entry-no">07</div>29 SEP 2026<br>hypervisor<br><span style="color:#4ED18C">resolved, no reboot</span></div>
       <div><div class="entry-t"><a href="/projects/nfs-wedge/" style="color:inherit;text-decoration:underline;text-underline-offset:3px">A backup job hung for 38 hours and took the hypervisor with it</a></div>
         <div class="row"><span class="rk a">Symptom</span><p>Load average of 42 on a host using 4 percent of its CPU and almost no disk. Then <code>ps</code> hung while I was trying to list the stuck processes, and so did every Proxmox command after it.</p></div>
         <div class="row"><span class="rk b">Root cause</span><p>The nightly backup job was writing to an NFS export from the pool it was backing up. That pool was already degraded, the NAS stopped answering twelve minutes in, and the share was a hard mount, so the kernel retried for 38 hours while every process that touched it piled up in uninterruptible sleep. The tools I reached for to diagnose it were downstream of the thing that was broken.</p></div>
@@ -391,7 +431,7 @@ a:focus-visible,summary:focus-visible{outline:2px solid var(--oxide);outline-off
       </div>
     </article>
     <article class="entry">
-      <div class="entry-meta"><div class="entry-no">03</div>26 SEP 2026<br>storage<br><span style="color:#4ED18C">resolved, 0 data loss</span></div>
+      <div class="entry-meta"><div class="entry-no">08</div>26 SEP 2026<br>storage<br><span style="color:#4ED18C">resolved, 0 data loss</span></div>
       <div><div class="entry-t"><a href="/projects/tank-rescue/" style="color:inherit;text-decoration:underline;text-underline-offset:3px">5.87 TiB on a degraded array with no backups</a></div>
         <div class="row"><span class="rk a">Symptom</span><p>Same pool, second fault, but this time a genuine unrecovered read error rather than heat, with a second disk flagged alongside it. I went to check my backup configuration and found it completely empty. No replication, no snapshots, no rsync tasks, nothing.</p></div>
         <div class="row"><span class="rk b">Root cause</span><p>I had built a SIEM, a metrics stack, and an offsite Velero pipeline that ships Kubernetes objects to Oracle Cloud, and had never configured a single backup task against the pool all of it sits on. Every Proxmox VM backup I owned lived there and nowhere else.</p></div>
@@ -399,7 +439,7 @@ a:focus-visible,summary:focus-visible{outline:2px solid var(--oxide);outline-off
       </div>
     </article>
     <article class="entry">
-      <div class="entry-meta"><div class="entry-no">04</div>17 AUG 2026<br>storage<br><span style="color:#4ED18C">resolved, 0 data loss</span></div>
+      <div class="entry-meta"><div class="entry-no">09</div>17 AUG 2026<br>storage<br><span style="color:#4ED18C">resolved, 0 data loss</span></div>
       <div><div class="entry-t"><a href="/projects/thermal-fault/" style="color:inherit;text-decoration:underline;text-underline-offset:3px">Storage pool degraded, one disk faulted</a></div>
         <div class="row"><span class="rk a">Symptom</span><p>RAIDZ1 dropped to zero redundancy after 189 read errors on a 4&nbsp;TB SAS drive. Every VM backup I have lives on that pool.</p></div>
         <div class="row"><span class="rk b">Root cause</span><p>Not the disk. All four drives had zero grown defects but were sitting at 51 to 56&nbsp;°C against a 55&nbsp;°C trip point. The cage had no airflow, and SMART does not traverse virtio, so nothing was watching temperature at all. I had a replacement drive in the cart before it occurred to me to check.</p></div>
@@ -407,14 +447,14 @@ a:focus-visible,summary:focus-visible{outline:2px solid var(--oxide);outline-off
       </div>
     </article>
     <article class="entry">
-      <div class="entry-meta"><div class="entry-no">05</div>07 AUG 2026<br>kernel<br><span style="color:#4ED18C">resolved</span></div>
+      <div class="entry-meta"><div class="entry-no">10</div>07 AUG 2026<br>kernel<br><span style="color:#4ED18C">resolved</span></div>
       <div><div class="entry-t">Two things broke the same week for the same reason</div>
         <div class="row"><span class="rk b">What happened</span><p>The SIEM went to no API available and every agent showed disconnected. Separately, and as far as I could tell unrelated, the log collector would not start a file watcher. I spent most of a day treating those as two problems. They were one. fs.inotify.max_user_instances was still sitting at its default of 128 and had been exhausted, which quietly took down two systems that have nothing to do with each other. I raised it and persisted it across all three nodes and both came back without me touching either service.</p></div>
       </div>
     </article>
     <article class="entry">
-      <div class="entry-meta"><div class="entry-no">06</div>04 AUG 2026<br>availability<br><span style="color:#4ED18C">resolved, prevented</span></div>
-      <div><div class="entry-t">Control plane node unreachable for 23 hours</div>
+      <div class="entry-meta"><div class="entry-no">11</div>04 AUG 2026<br>availability<br><span style="color:#4ED18C">resolved, prevented</span></div>
+      <div><div class="entry-t"><a href="/projects/outage-weekly-node/" style="color:inherit;text-decoration:underline;text-underline-offset:3px">Control plane node unreachable for 23 hours</a></div>
         <div class="row"><span class="rk a">Symptom</span><p>The node answered nothing on the network, yet a cron job on it kept writing to a log file the entire time.</p></div>
         <div class="row"><span class="rk b">Root cause</span><p>An unattended upgrade triggered a reboot that hung mid shutdown. systemd had already torn down every mount and network unit, so the machine was alive but deaf.</p></div>
         <div class="row"><span class="rk c">Correction</span><p>Disabled automatic reboots and capped the unit stop timeout, so a stuck service can no longer stall a shutdown indefinitely.</p></div>
