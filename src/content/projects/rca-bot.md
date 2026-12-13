@@ -70,3 +70,7 @@ In one run the diagnosis was perfect, but the suggested fix was a `kubectl` comm
 ## What's next
 
 Right now it only reads the pod. The next version gets tools it can call on its own: pull logs from Loki, check metrics in Prometheus, and look up the host in my GLPI help desk. It also gets a human approval step before it's allowed to touch anything. An agent with guardrails, not an agent with root.
+
+## The code
+
+The first version is public now: [github.com/darthsteven444-code/rca-bot](https://github.com/darthsteven444-code/rca-bot). It's a cleaned up copy with my IPs, hostnames and webhooks taken out, so you can read exactly how it works.
